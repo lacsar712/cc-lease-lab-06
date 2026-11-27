@@ -1,4 +1,33 @@
+let 池顺序注记 = {};
+
+function 顺序注记(池键) {
+  const n = 池顺序注记[池键];
+  if (!n) return '—';
+  return '待生效 ' + n.待生效 + ' / 顺序已拒 ' + n.拒回;
+}
+
+async function 刷新顺序注记() {
+  const [租约, 拒] = await Promise.all([
+    租约台.getJSON('/api/租约'),
+    租约台.getJSON('/api/顺序/拒回'),
+  ]);
+  池顺序注记 = {};
+  for (const r of 租约) {
+    const k = r.池键;
+    if (!池顺序注记[k]) 池顺序注记[k] = { 待生效: 0, 拒回: 0 };
+    if (r.状态 === '待生效') 池顺序注记[k].待生效 += 1;
+  }
+  for (const x of 拒) {
+    const l = 租约.find((r) => r.租约号 === x.租约号);
+    if (!l) continue;
+    const k = l.池键;
+    if (!池顺序注记[k]) 池顺序注记[k] = { 待生效: 0, 拒回: 0 };
+    池顺序注记[k].拒回 += 1;
+  }
+}
+
 async function 刷新池表() {
+  await 刷新顺序注记();
   const rows = await 租约台.getJSON('/api/资源池');
   const tb = document.getElementById('池表');
   tb.innerHTML = '';
@@ -10,6 +39,7 @@ async function 刷新池表() {
       '<td>' + 租约台.安全文本(r.名称) + '</td>' +
       '<td><span>' + 租约台.安全文本(ratio.label) + '</span><div class="进度条"><i style="width:' + ratio.pct + '%"></i></div></td>' +
       '<td>' + (r.启用 ? '启用' : '禁用') + '</td>' +
+      '<td>' + 租约台.安全文本(顺序注记(r.池键)) + '</td>' +
       '<td class="工具条">' +
       '<button class="按钮" data-act="toggle" data-key="' + 租约台.安全文本(r.池键) + '" data-on="' + (r.启用 ? '0' : '1') + '">' + (r.启用 ? '禁用' : '启用') + '</button>' +
       '<button class="按钮 次" data-act="cap" data-key="' + 租约台.安全文本(r.池键) + '">+容量</button>' +

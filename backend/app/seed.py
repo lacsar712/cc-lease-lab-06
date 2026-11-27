@@ -33,7 +33,62 @@ CREATE TABLE IF NOT EXISTS 租约 (
   到期时刻 TEXT NOT NULL,
   续约次数 INTEGER NOT NULL DEFAULT 0,
   更新时 TEXT NOT NULL,
+  序号 INTEGER NOT NULL DEFAULT 0,
+  顺序判定 TEXT NOT NULL DEFAULT '',
+  顺序键 TEXT NOT NULL DEFAULT '',
   FOREIGN KEY (池键) REFERENCES 资源池(池键)
+);
+CREATE TABLE IF NOT EXISTS 顺序闸 (
+  租户 TEXT PRIMARY KEY,
+  已激活号 INTEGER NOT NULL DEFAULT 0,
+  顺序键 TEXT NOT NULL DEFAULT '',
+  更新时 TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS 顺序通过轨 (
+  编号 INTEGER PRIMARY KEY AUTOINCREMENT,
+  顺序键 TEXT NOT NULL,
+  时刻 TEXT NOT NULL,
+  租约号 TEXT NOT NULL,
+  租户 TEXT NOT NULL,
+  序号 INTEGER NOT NULL,
+  上一已激活号 INTEGER NOT NULL DEFAULT 0,
+  顺序判定 TEXT NOT NULL DEFAULT '顺序合法',
+  状态 TEXT NOT NULL DEFAULT '顺序已通过'
+);
+CREATE TABLE IF NOT EXISTS 顺序拒回轨 (
+  编号 INTEGER PRIMARY KEY AUTOINCREMENT,
+  时刻 TEXT NOT NULL,
+  租约号 TEXT NOT NULL,
+  租户 TEXT NOT NULL,
+  序号 INTEGER NOT NULL,
+  上一已激活号 INTEGER NOT NULL DEFAULT 0,
+  原因 TEXT NOT NULL,
+  状态 TEXT NOT NULL DEFAULT '顺序已拒',
+  判定 TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS 乱序影子 (
+  编号 INTEGER PRIMARY KEY AUTOINCREMENT,
+  时刻 TEXT NOT NULL,
+  租约号 TEXT NOT NULL,
+  租户 TEXT NOT NULL,
+  序号 INTEGER NOT NULL,
+  顺序判定 TEXT NOT NULL DEFAULT '回拨乱序',
+  可读集合 TEXT NOT NULL DEFAULT '冷档',
+  原因 TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS 顺序活页 (
+  编号 INTEGER PRIMARY KEY AUTOINCREMENT,
+  时刻 TEXT NOT NULL,
+  读路径 TEXT NOT NULL,
+  读结果 TEXT NOT NULL,
+  条数 INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS 顺序冷档 (
+  编号 INTEGER PRIMARY KEY AUTOINCREMENT,
+  时刻 TEXT NOT NULL,
+  读路径 TEXT NOT NULL,
+  读结果 TEXT NOT NULL,
+  条数 INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS 心跳 (
   心跳号 TEXT PRIMARY KEY,
@@ -89,10 +144,21 @@ def _留痕(conn, 操作: str, 租约号: str = "", 池键: str = "", 详情: st
     )
 
 
+def _补列(conn) -> None:
+    """旧库升级：补顺序相关列，存量行按“无序号”处理，不改既有状态。"""
+    列 = {r["name"] for r in conn.execute("PRAGMA table_info(租约)").fetchall()}
+    for 名, 型 in (("序号", "INTEGER NOT NULL DEFAULT 0"),
+                   ("顺序判定", "TEXT NOT NULL DEFAULT ''"),
+                   ("顺序键", "TEXT NOT NULL DEFAULT ''")):
+        if 名 not in 列:
+            conn.execute(f"ALTER TABLE 租约 ADD COLUMN {名} {型}")
+
+
 def 初始化库() -> None:
     conn = 连接()
     try:
         conn.executescript(建表)
+        _补列(conn)
         n = conn.execute("SELECT COUNT(*) FROM 用户").fetchone()[0]
         if n == 0:
             conn.execute(

@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import seed
-from app.services import 会话, 互证, 回收, 台账, 夹具, 租约, 续约, 说明, 资源
+from app.services import 会话, 互证, 回收, 台账, 夹具, 租约, 续约, 说明, 资源, 顺序
 
 _STATIC = Path(__file__).resolve().parent / "static"
 端口 = int(os.environ.get("端口", "8600"))
@@ -151,9 +151,36 @@ def create_app() -> FastAPI:
     async def api_租约激活(request: Request):
         body = await request.json()
         try:
-            return 租约.激活(body["租约号"])
+            return 租约.激活(body["租约号"], body.get("顺序快照键"))
         except (KeyError, ValueError) as e:
             return JSONResponse({"错误": str(e)}, status_code=400)
+
+    @app.get("/api/顺序/闸")
+    def api_顺序闸():
+        return 顺序.闸列表()
+
+    @app.get("/api/顺序/通过")
+    def api_顺序通过():
+        return 顺序.通过列表()
+
+    @app.get("/api/顺序/拒回")
+    def api_顺序拒回():
+        return 顺序.拒回列表()
+
+    @app.get("/api/顺序/影子")
+    def api_顺序影子():
+        return 顺序.影子列表()
+
+    @app.get("/api/顺序/读页")
+    def api_顺序读页(路径: str = "活面"):
+        try:
+            return 顺序.读路径(路径)
+        except ValueError as e:
+            return JSONResponse({"错误": str(e)}, status_code=400)
+
+    @app.get("/api/顺序/读页表")
+    def api_顺序读页表():
+        return 顺序.读页列表()
 
     @app.get("/api/心跳")
     def api_心跳(租约号: str | None = None):

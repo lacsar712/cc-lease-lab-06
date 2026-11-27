@@ -14,10 +14,40 @@
     <div class="底"><button class="按钮 次" type="button" id="退出钮">退出</button></div>
   </aside>
   <main class="主区">
-    <header class="页头"><h1>租账互证</h1><p>核对资源池已占合计与未回收租约数，生成互证报告。</p></header>
+    <header class="页头"><h1>租账互证</h1><p>核对资源池已占合计与未回收租约数，并同核顺序闸、回拨拒回与影子归属，生成互证报告。</p></header>
     <section class="卷">
       <button class="按钮 琥珀" type="button" id="跑互证">执行互证</button>
       <pre class="输出" id="互证详情"></pre>
+    </section>
+    <section class="卷">
+      <h2>顺序同核：回拨列表 / 详情序号 / 设置闸口</h2>
+      <div class="工具条">
+        <button class="按钮 次" type="button" id="刷顺序钮">刷新顺序视图</button>
+        <label>读路径</label>
+        <select id="读路径">
+          <option value="活面">甲路径 · 活面</option>
+          <option value="冷档">乙路径 · 冷档</option>
+        </select>
+      </div>
+      <table>
+        <thead><tr><th>读路径</th><th>条数</th><th>失败</th></tr></thead>
+        <tbody id="读页表"></tbody>
+      </table>
+      <h3>顺序闸口</h3>
+      <table>
+        <thead><tr><th>租户</th><th>已激活号</th><th>顺序键</th></tr></thead>
+        <tbody id="闸表"></tbody>
+      </table>
+      <h3>回拨拒回列表</h3>
+      <table>
+        <thead><tr><th>租约号</th><th>租户</th><th>序号</th><th>上一已激活号</th><th>判定</th><th>原因</th></tr></thead>
+        <tbody id="拒回表"></tbody>
+      </table>
+      <h3>乱序影子（只读冷档）</h3>
+      <table>
+        <thead><tr><th>租约号</th><th>租户</th><th>序号</th><th>顺序判定</th><th>可读集合</th><th>原因</th></tr></thead>
+        <tbody id="影子表"></tbody>
+      </table>
     </section>
     <section class="卷">
       <h2>历史报告</h2>

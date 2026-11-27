@@ -45,6 +45,9 @@ def 概览() -> dict:
             "心跳条数": c("SELECT COUNT(*) FROM 心跳"),
             "回收匣待处置": c("SELECT COUNT(*) FROM 回收匣 WHERE 状态='待回收'"),
             "互证报告数": c("SELECT COUNT(*) FROM 互证报告"),
+            "顺序通过数": c("SELECT COUNT(*) FROM 顺序通过轨"),
+            "顺序拒回数": c("SELECT COUNT(*) FROM 顺序拒回轨"),
+            "乱序影子数": c("SELECT COUNT(*) FROM 乱序影子"),
             "租账规": 租账规(),
         }
     finally:
@@ -107,7 +110,12 @@ def 心跳列表(租约号: str | None = None) -> list:
 def 回收列表() -> list:
     conn = 连接()
     try:
-        return [dict(r) for r in conn.execute("SELECT * FROM 回收匣 ORDER BY 入匣时 DESC").fetchall()]
+        rows = conn.execute(
+            """SELECT r.*, l.序号 AS 序号, l.顺序判定 AS 顺序判定
+               FROM 回收匣 r LEFT JOIN 租约 l ON l.租约号 = r.租约号
+               ORDER BY r.入匣时 DESC"""
+        ).fetchall()
+        return [dict(r) for r in rows]
     finally:
         conn.close()
 

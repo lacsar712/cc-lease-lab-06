@@ -4,6 +4,8 @@ async function 填租约下拉() {
   sel.innerHTML = '';
   for (const r of rows) {
     if (!['生效中', '已续约'].includes(r.状态)) continue;
+    // 顺序闸：拒回/回拨号即便状态被误置为生效，也不在心跳下拉出现。
+    if (r.顺序判定 === '顺序已拒') continue;
     const o = document.createElement('option');
     o.value = r.租约号;
     o.textContent = r.租约号 + ' · ' + r.状态;
